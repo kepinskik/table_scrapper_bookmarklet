@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Table Scraper Test Page</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .bookmarklet-instructions {
+            background: #f0f8ff;
+            border: 2px solid #007cba;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .bookmarklet-link {
+            display: inline-block;
+            background: #007cba;
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            border-radius: 4px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .bookmarklet-link:hover {
+            background: #005a87;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 20px 0;
+            border: 1px solid #ddd;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        .sample-data {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Table Scraper Test Page</h1>
+
+    <div class="bookmarklet-instructions">
+        <h2>🚀 How to Use the Table Scraper Bookmarklet</h2>
+        <ol>
+            <li><strong>Drag this link to your bookmarks bar:</strong>
+                <br><a
+                    href="javascript:(function(){'use strict';if(window.tableScraperRunning){console.log('Table scraper is already running');return;}window.tableScraperRunning=true;const TableScraper={tables:[],selectedTables:[],init:function(){this.findTables();this.createUI();},findTables:function(){this.tables=Array.from(document.querySelectorAll('table'));console.log(`Found ${this.tables.length} tables on the page`);},extractTableData:function(table,includeHeaders=true){const rows=Array.from(table.querySelectorAll('tr'));if(rows.length===0)return[];const data=[];let headers=[];if(includeHeaders&&rows.length>0){const headerRow=rows[0];const headerCells=Array.from(headerRow.querySelectorAll('th, td'));headers=headerCells.map((cell,index)=>cell.textContent.trim()||`Column_${index+1}`);}const dataRows=includeHeaders?rows.slice(1):rows;dataRows.forEach((row,rowIndex)=>{const cells=Array.from(row.querySelectorAll('td, th'));if(cells.length===0)return;const rowData={};cells.forEach((cell,cellIndex)=>{const columnName=headers[cellIndex]||`Column_${cellIndex+1}`;rowData[columnName]=cell.textContent.trim();});if(Object.keys(rowData).length>0){data.push(rowData);}});return data;},dataToCSV:function(data){if(data.length===0)return'';const allColumns=new Set();data.forEach(row=>{Object.keys(row).forEach(key=>allColumns.add(key));});const columns=Array.from(allColumns);const csvHeader=columns.map(col=>`"
+                    ${col.replace(/"/g,'""')}"`).join(',');const csvRows=data.map(row=>{return columns.map(col=>{const
+                    value=row[col]||'';return`"${value.toString().replace(/"/g,'""')}"`;}).join(',');});return[csvHeader,...csvRows].join('\n');},downloadCSV:function(csvContent,filename){const
+                    blob=new Blob([csvContent],{type:'text/csv;charset=utf-8;'});const
+                    link=document.createElement('a');if(link.download!==undefined){const
+                    url=URL.createObjectURL(blob);link.setAttribute('href',url);link.setAttribute('download,filename);link.style.visibility='hidden';document.body.appendChild(link);link.click();document.body.removeChild(link);URL.revokeObjectURL(url);}else{window.open('data:text/csv;charset=utf-8,'+encodeURIComponent(csvContent));}},createUI:function(){const
+                    existingUI=document.getElementById('table-scraper-ui');if(existingUI){existingUI.remove();}const
+                    container=document.createElement('div');container.id='table-scraper-ui';container.style.cssText=`position:fixed;top:20px;right:20px;width:400px;max-height:80vh;background:white;border:2px
+                    solid #333;border-radius:8px;box-shadow:0 4px 20px
+                    rgba(0,0,0,0.3);z-index:10000;font-family:Arial,sans-serif;font-size:14px;overflow-y:auto;`;const
+                    header=document.createElement('div');header.style.cssText=`background:#333;color:white;padding:15px;border-radius:6px
+                    6px 0
+                    0;font-weight:bold;display:flex;justify-content:space-between;align-items:center;`;header.innerHTML=`<span>Table
+                        Scraper</span><button id="close-scraper"
+                        style="background:none;border:none;color:white;font-size:18px;cursor:pointer;">&times;</button>`;const
+                    content=document.createElement('div');content.style.cssText='padding:15px;';if(this.tables.length===0){content.innerHTML='
+                    <p>No tables found on this page.</p>';}else{content.innerHTML=`<p><strong>Found
+                            ${this.tables.length} table(s) on this page:</strong></p>
+                    <div id="table-list" style="margin:10px 0;"></div>
+                    <div style="margin-top:15px;"><label style="display:block;margin-bottom:5px;"><input type="checkbox"
+                                id="include-headers" checked> Include headers</label><label
+                            style="display:block;margin-bottom:10px;"><input type="checkbox" id="select-all-tables">
+                            Select all tables</label><button id="scrape-selected"
+                            style="background:#007cba;color:white;border:none;padding:10px 20px;border-radius:4px;cursor:pointer;margin-right:10px;">Scrape
+                            Selected Tables</button><button id="scrape-all"
+                            style="background:#28a745;color:white;border:none;padding:10px 20px;border-radius:4px;cursor:pointer;">Scrape
+                            All Tables</button></div>
+                    `;this.createTableList(content);}container.appendChild(header);container.appendChild(content);document.body.appendChild(container);this.attachEventListeners();},createTableList:function(container){const
+                    tableList=container.querySelector('#table-list');this.tables.forEach((table,index)=>{const
+                    tableDiv=document.createElement('div');tableDiv.style.cssText=`margin:5px 0;padding:8px;border:1px
+                    solid #ddd;border-radius:4px;background:#f9f9f9;`;const
+                    rows=Array.from(table.querySelectorAll('tr'));const preview=rows.slice(0,3).map(row=>{const
+                    cells=Array.from(row.querySelectorAll('td, th'));return
+                    cells.map(cell=>cell.textContent.trim().substring(0,20)).join(' |
+                    ');}).join('<br>');tableDiv.innerHTML=`<label
+                        style="display:flex;align-items:flex-start;cursor:pointer;"><input type="checkbox"
+                            class="table-checkbox" value="${index}" style="margin-right:8px;margin-top:2px;">
+                        <div><strong>Table ${index+1}</strong>
+                            <div style="font-size:12px;color:#666;margin-top:4px;">${rows.length} rows,
+                                ${Array.from(table.querySelectorAll('td, th')).length/Math.max(rows.length,1)} columns
+                            </div>
+                            <div style="font-size:11px;color:#888;margin-top:2px;max-height:40px;overflow:hidden;">
+                                ${preview}</div>
+                        </div>
+                    </label>`;tableList.appendChild(tableDiv);});},attachEventListeners:function(){document.getElementById('close-scraper').onclick=()=>{document.getElementById('table-scraper-ui').remove();window.tableScraperRunning=false;};const
+                    selectAllCheckbox=document.getElementById('select-all-tables');if(selectAllCheckbox){selectAllCheckbox.onchange=(e)=>{const
+                    checkboxes=document.querySelectorAll('.table-checkbox');checkboxes.forEach(cb=>cb.checked=e.target.checked);};}const
+                    scrapeSelectedBtn=document.getElementById('scrape-selected');if(scrapeSelectedBtn){scrapeSelectedBtn.onclick=()=>this.scrapeSelectedTables();}const
+                    scrapeAllBtn=document.getElementById('scrape-all');if(scrapeAllBtn){scrapeAllBtn.onclick=()=>this.scrapeAllTables();}},scrapeSelectedTables:function(){const
+                    selectedCheckboxes=document.querySelectorAll('.table-checkbox:checked');const
+                    includeHeaders=document.getElementById('include-headers').checked;if(selectedCheckboxes.length===0){alert('Please
+                    select at least one table to scrape.');return;}let
+                    allData=[];selectedCheckboxes.forEach(checkbox=>{const tableIndex=parseInt(checkbox.value);const
+                    table=this.tables[tableIndex];const
+                    tableData=this.extractTableData(table,includeHeaders);allData=allData.concat(tableData);});this.downloadData(allData,'scraped_tables.csv');},scrapeAllTables:function(){const
+                    includeHeaders=document.getElementById('include-headers').checked;let
+                    allData=[];this.tables.forEach(table=>{const
+                    tableData=this.extractTableData(table,includeHeaders);allData=allData.concat(tableData);});this.downloadData(allData,'all_tables.csv');},downloadData:function(data,filename){if(data.length===0){alert('No
+                    data found to download.');return;}const
+                    csvContent=this.dataToCSV(data);this.downloadCSV(csvContent,filename);const
+                    message=document.createElement('div');message.style.cssText=`position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#28a745;color:white;padding:15px
+                    30px;border-radius:4px;z-index:10001;font-weight:bold;`;message.textContent=`Downloaded
+                    ${data.length} rows to
+                    ${filename}`;document.body.appendChild(message);setTimeout(()=>{message.remove();},3000);}};TableScraper.init();})();"
+                    class="bookmarklet-link">📊 Table Scraper
+                </a>
+            </li>
+            <li><strong>Or copy this code and create a bookmark manually:</strong>
+                <br><textarea readonly
+                    style="width:100%;height:100px;font-family:monospace;font-size:12px;margin:10px 0;">javascript:(function(){'use strict';if(window.tableScraperRunning){console.log('Table scraper is already running');return;}window.tableScraperRunning=true;const TableScraper={tables:[],selectedTables:[],init:function(){this.findTables();this.createUI();},findTables:function(){this.tables=Array.from(document.querySelectorAll('table'));console.log(`Found ${this.tables.length} tables on the page`);},extractTableData:function(table,includeHeaders=true){const rows=Array.from(table.querySelectorAll('tr'));if(rows.length===0)return[];const data=[];let headers=[];if(includeHeaders&&rows.length>0){const headerRow=rows[0];const headerCells=Array.from(headerRow.querySelectorAll('th, td'));headers=headerCells.map((cell,index)=>cell.textContent.trim()||`Column_${index+1}`);}const dataRows=includeHeaders?rows.slice(1):rows;dataRows.forEach((row,rowIndex)=>{const cells=Array.from(row.querySelectorAll('td, th'));if(cells.length===0)return;const rowData={};cells.forEach((cell,cellIndex)=>{const columnName=headers[cellIndex]||`Column_${cellIndex+1}`;rowData[columnName]=cell.textContent.trim();});if(Object.keys(rowData).length>0){data.push(rowData);}});return data;},dataToCSV:function(data){if(data.length===0)return'';const allColumns=new Set();data.forEach(row=>{Object.keys(row).forEach(key=>allColumns.add(key));});const columns=Array.from(allColumns);const csvHeader=columns.map(col=>`"${col.replace(/"/g,'""')}"`).join(',');const csvRows=data.map(row=>{return columns.map(col=>{const value=row[col]||'';return`"${value.toString().replace(/"/g,'""')}"`;}).join(',');});return[csvHeader,...csvRows].join('\n');},downloadCSV:function(csvContent,filename){const blob=new Blob([csvContent],{type:'text/csv;charset=utf-8;'});const link=document.createElement('a');if(link.download!==undefined){const url=URL.createObjectURL(blob);link.setAttribute('href',url);link.setAttribute('download',filename);link.style.visibility='hidden';document.body.appendChild(link);link.click();document.body.removeChild(link);URL.revokeObjectURL(url);}else{window.open('data:text/csv;charset=utf-8,'+encodeURIComponent(csvContent));}},createUI:function(){const existingUI=document.getElementById('table-scraper-ui');if(existingUI){existingUI.remove();}const container=document.createElement('div');container.id='table-scraper-ui';container.style.cssText=`position:fixed;top:20px;right:20px;width:400px;max-height:80vh;background:white;border:2px solid #333;border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,0.3);z-index:10000;font-family:Arial,sans-serif;font-size:14px;overflow-y:auto;`;const header=document.createElement('div');header.style.cssText=`background:#333;color:white;padding:15px;border-radius:6px 6px 0 0;font-weight:bold;display:flex;justify-content:space-between;align-items:center;`;header.innerHTML=`<span>Table Scraper</span><button id="close-scraper" style="background:none;border:none;color:white;font-size:18px;cursor:pointer;">&times;</button>`;const content=document.createElement('div');content.style.cssText='padding:15px;';if(this.tables.length===0){content.innerHTML='<p>No tables found on this page.</p>';}else{content.innerHTML=`<p><strong>Found ${this.tables.length} table(s) on this page:</strong></p><div id="table-list" style="margin:10px 0;"></div><div style="margin-top:15px;"><label style="display:block;margin-bottom:5px;"><input type="checkbox" id="include-headers" checked> Include headers</label><label style="display:block;margin-bottom:10px;"><input type="checkbox" id="select-all-tables"> Select all tables</label><button id="scrape-selected" style="background:#007cba;color:white;border:none;padding:10px 20px;border-radius:4px;cursor:pointer;margin-right:10px;">Scrape Selected Tables</button><button id="scrape-all" style="background:#28a745;color:white;border:none;padding:10px 20px;border-radius:4px;cursor:pointer;">Scrape All Tables</button></div>`;this.createTableList(content);}container.appendChild(header);container.appendChild(content);document.body.appendChild(container);this.attachEventListeners();},createTableList:function(container){const tableList=container.querySelector('#table-list');this.tables.forEach((table,index)=>{const tableDiv=document.createElement('div');tableDiv.style.cssText=`margin:5px 0;padding:8px;border:1px solid #ddd;border-radius:4px;background:#f9f9f9;`;const rows=Array.from(table.querySelectorAll('tr'));const preview=rows.slice(0,3).map(row=>{const cells=Array.from(row.querySelectorAll('td, th'));return cells.map(cell=>cell.textContent.trim().substring(0,20)).join(' | ');}).join('<br>');tableDiv.innerHTML=`<label style="display:flex;align-items:flex-start;cursor:pointer;"><input type="checkbox" class="table-checkbox" value="${index}" style="margin-right:8px;margin-top:2px;"><div><strong>Table ${index+1}</strong><div style="font-size:12px;color:#666;margin-top:4px;">${rows.length} rows, ${Array.from(table.querySelectorAll('td, th')).length/Math.max(rows.length,1)} columns</div><div style="font-size:11px;color:#888;margin-top:2px;max-height:40px;overflow:hidden;">${preview}</div></div></label>`;tableList.appendChild(tableDiv);});},attachEventListeners:function(){document.getElementById('close-scraper').onclick=()=>{document.getElementById('table-scraper-ui').remove();window.tableScraperRunning=false;};const selectAllCheckbox=document.getElementById('select-all-tables');if(selectAllCheckbox){selectAllCheckbox.onchange=(e)=>{const checkboxes=document.querySelectorAll('.table-checkbox');checkboxes.forEach(cb=>cb.checked=e.target.checked);};}const scrapeSelectedBtn=document.getElementById('scrape-selected');if(scrapeSelectedBtn){scrapeSelectedBtn.onclick=()=>this.scrapeSelectedTables();}const scrapeAllBtn=document.getElementById('scrape-all');if(scrapeAllBtn){scrapeAllBtn.onclick=()=>this.scrapeAllTables();}},scrapeSelectedTables:function(){const selectedCheckboxes=document.querySelectorAll('.table-checkbox:checked');const includeHeaders=document.getElementById('include-headers').checked;if(selectedCheckboxes.length===0){alert('Please select at least one table to scrape.');return;}let allData=[];selectedCheckboxes.forEach(checkbox=>{const tableIndex=parseInt(checkbox.value);const table=this.tables[tableIndex];const tableData=this.extractTableData(table,includeHeaders);allData=allData.concat(tableData);});this.downloadData(allData,'scraped_tables.csv');},scrapeAllTables:function(){const includeHeaders=document.getElementById('include-headers').checked;let allData=[];this.tables.forEach(table=>{const tableData=this.extractTableData(table,includeHeaders);allData=allData.concat(tableData);});this.downloadData(allData,'all_tables.csv');},downloadData:function(data,filename){if(data.length===0){alert('No data found to download.');return;}const csvContent=this.dataToCSV(data);this.downloadCSV(csvContent,filename);const message=document.createElement('div');message.style.cssText=`position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#28a745;color:white;padding:15px 30px;border-radius:4px;z-index:10001;font-weight:bold;`;message.textContent=`Downloaded ${data.length} rows to ${filename}`;document.body.appendChild(message);setTimeout(()=>{message.remove();},3000);}};TableScraper.init();})();</textarea>
+            </li>
+            <li><strong>Click the bookmarklet on any page with tables to scrape them!</strong></li>
+        </ol>
+    </div>
+
+    <h2>Sample Tables for Testing</h2>
+
+    <div class="sample-data">
+        <h3>Table 1: Employee Data</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Department</th>
+                    <th>Salary</th>
+                    <th>Start Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>John Smith</td>
+                    <td>Engineering</td>
+                    <td>$75,000</td>
+                    <td>2020-01-15</td>
+                </tr>
+                <tr>
+                    <td>Jane Doe</td>
+                    <td>Marketing</td>
+                    <td>$65,000</td>
+                    <td>2019-03-22</td>
+                </tr>
+                <tr>
+                    <td>Bob Johnson</td>
+                    <td>Sales</td>
+                    <td>$70,000</td>
+                    <td>2021-06-10</td>
+                </tr>
+                <tr>
+                    <td>Alice Brown</td>
+                    <td>Engineering</td>
+                    <td>$80,000</td>
+                    <td>2018-11-05</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="sample-data">
+        <h3>Table 2: Product Inventory</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Product ID</th>
+                    <th>Product Name</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>P001</td>
+                    <td>Laptop Computer</td>
+                    <td>Electronics</td>
+                    <td>$999.99</td>
+                    <td>25</td>
+                </tr>
+                <tr>
+                    <td>P002</td>
+                    <td>Office Chair</td>
+                    <td>Furniture</td>
+                    <td>$199.99</td>
+                    <td>50</td>
+                </tr>
+                <tr>
+                    <td>P003</td>
+                    <td>Wireless Mouse</td>
+                    <td>Electronics</td>
+                    <td>$29.99</td>
+                    <td>100</td>
+                </tr>
+                <tr>
+                    <td>P004</td>
+                    <td>Desk Lamp</td>
+                    <td>Furniture</td>
+                    <td>$49.99</td>
+                    <td>75</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="sample-data">
+        <h3>Table 3: Sales Data</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Region</th>
+                    <th>Sales Rep</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>2024-01-15</td>
+                    <td>North</td>
+                    <td>Sarah Wilson</td>
+                    <td>$5,250.00</td>
+                    <td>Completed</td>
+                </tr>
+                <tr>
+                    <td>2024-01-16</td>
+                    <td>South</td>
+                    <td>Mike Davis</td>
+                    <td>$3,100.00</td>
+                    <td>Pending</td>
+                </tr>
+                <tr>
+                    <td>2024-01-17</td>
+                    <td>East</td>
+                    <td>Lisa Chen</td>
+                    <td>$7,800.00</td>
+                    <td>Completed</td>
+                </tr>
+                <tr>
+                    <td>2024-01-18</td>
+                    <td>West</td>
+                    <td>Tom Anderson</td>
+                    <td>$4,200.00</td>
+                    <td>In Progress</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>Features</h2>
+    <ul>
+        <li>✅ <strong>Easy to use:</strong> Just click the bookmarklet on any page</li>
+        <li>✅ <strong>Table selection:</strong> Choose which tables to scrape</li>
+        <li>✅ <strong>Header options:</strong> Include or exclude table headers</li>
+        <li>✅ <strong>CSV export:</strong> Downloads data as CSV file</li>
+        <li>✅ <strong>Preview:</strong> See table structure before scraping</li>
+        <li>✅ <strong>No installation:</strong> Works in any modern browser</li>
+    </ul>
+
+    <h2>Instructions</h2>
+    <ol>
+        <li>Drag the "📊 Table Scraper" link above to your bookmarks bar</li>
+        <li>Navigate to any webpage with tables</li>
+        <li>Click the bookmarklet in your bookmarks bar</li>
+        <li>Select which tables you want to scrape</li>
+        <li>Choose whether to include headers</li>
+        <li>Click "Scrape Selected Tables" or "Scrape All Tables"</li>
+        <li>Your CSV file will be downloaded automatically!</li>
+    </ol>
+
+    <script>
+        // Add a test button for easy testing
+        function runScraper() {
+            const script = document.createElement('script');
+            script.textContent = document.querySelector('textarea').value;
+            document.head.appendChild(script);
+            document.head.removeChild(script);
+        }
+
+        // Add test button
+        const testButton = document.createElement('button');
+        testButton.textContent = '🧪 Test Scraper Now';
+        testButton.style.cssText = 'background: #28a745; color: white; border: none; padding: 15px 30px; border-radius: 4px; cursor: pointer; font-size: 16px; margin: 20px 0;';
+        testButton.onclick = runScraper;
+        document.querySelector('.bookmarklet-instructions').appendChild(testButton);
+    </script>
+</body>
+
+</html>
